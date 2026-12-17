@@ -110,3 +110,22 @@ void Printbytemaps(EXT_BYTE_MAPS *ext_bytemaps) {
     printf("\n");
 	
 }
+
+
+
+// Guarda inodos/directorio en la particion
+void Grabarinodosydirectorio(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, FILE *fich) {
+
+    // Posiciona cursor en bloque inodos
+    fseek(fich, 2 * SIZE_BLOQUE, SEEK_SET);
+
+    // Escribe el bloque
+    fwrite(inodos, SIZE_BLOQUE, 1, fich);
+
+    // Posiciona cursor en bloque directorio
+    fseek(fich, 3 * SIZE_BLOQUE, SEEK_SET);
+
+    // Escribe todas sus entradas
+    fwrite(directorio, sizeof(EXT_ENTRADA_DIR), MAX_FICHEROS, fich);
+	
+}
