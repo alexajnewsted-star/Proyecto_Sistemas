@@ -129,3 +129,7 @@ void Grabarinodosydirectorio(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos
     fwrite(directorio, sizeof(EXT_ENTRADA_DIR), MAX_FICHEROS, fich);
 	
 }
+void GrabarSuperBloque(EXT_SIMPLE_SUPERBLOCK *ext_superblock, FILE *fich) {
+	fseek(fich, 0, SEEK_SET);
+	fwrite(ext_superblock, SIZE_BLOQUE, 1, fich);
+}
