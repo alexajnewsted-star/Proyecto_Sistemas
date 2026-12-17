@@ -51,12 +51,32 @@ int main() {
 
 		if (strcmp(orden, "info") == 0) {
 			LeeSuperBloque(&ext_superblock);
+		} else if (strcmp(orden, "bytemaps") == 0) {
+			Printbytemaps(&ext_bytemaps);
 		} else if (strcmp(orden, "salir") == 0) {
 			fclose(fent);
 			salir = 1;
 		}
 	}
 	return 0;
+}
+
+int ComprobarComando(char *strcomando, char *orden, char *argumento1, char *argumento2) {
+	int error = 1;
+	orden[0] = '\0';
+	argumento1[0] = '\0';
+	argumento2[0] = '\0';
+
+	if (sscanf(strcomando, "%s %s %s", orden, argumento1, argumento2) > 0) {
+		if (strcmp(orden, "info") == 0 || strcmp(orden, "bytemaps") == 0 || strcmp(orden, "dir") == 0 || strcmp(orden, "rename") == 0) {
+			error = 0;
+		} else if (strcmp(orden, "imprimir") == 0 || strcmp(orden, "remove") == 0 || strcmp(orden, "copy") == 0 || strcmp(orden, "salir") == 0) {
+			error = 0;
+		} else {
+			printf("ERROR: Comando ilegal [bytemaps, copy, dir, info, imprimir, rename, remove, salir]\n");
+		}
+	}
+	return error;
 }
 
 void LeeSuperBloque(EXT_SIMPLE_SUPERBLOCK *psup) {
@@ -66,4 +86,27 @@ void LeeSuperBloque(EXT_SIMPLE_SUPERBLOCK *psup) {
 	printf("Bloques particion = %u\n", psup->s_blocks_count);
 	printf("Bloques libres = %u\n", psup->s_free_blocks_count);
 	printf("Primer bloque de datos = %u\n", psup->s_first_data_block);
+}
+
+//Estado inodos/bloques
+void Printbytemaps(EXT_BYTE_MAPS *ext_bytemaps) {
+	
+    int i;
+    printf("Inodos : ");
+	
+	//Recorre e imprime estado inodos
+    for (i = 0; i < MAX_INODOS; i++) {
+        printf("%u ", ext_bytemaps->bmap_inodos[i]);
+    }
+	
+	printf("\n");
+    printf("Bloques [0-25] : ");
+	printf("\n");
+	
+	//Recorre 25 bloques de particion
+    for (i = 0; i < 25; i++) {
+        printf("%u ", ext_bytemaps->bmap_bloques[i]);
+    }
+    printf("\n");
+	
 }
