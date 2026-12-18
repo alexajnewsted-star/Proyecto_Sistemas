@@ -54,6 +54,7 @@ int main() {
 		} else if (strcmp(orden, "bytemaps") == 0) {
 			Printbytemaps(&ext_bytemaps);
 		} else if (strcmp(orden, "salir") == 0) {
+			GrabarDatos(memdatos, fent);
 			fclose(fent);
 			salir = 1;
 		}
@@ -129,7 +130,18 @@ void Grabarinodosydirectorio(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos
     fwrite(directorio, sizeof(EXT_ENTRADA_DIR), MAX_FICHEROS, fich);
 	
 }
+
 void GrabarSuperBloque(EXT_SIMPLE_SUPERBLOCK *ext_superblock, FILE *fich) {
 	fseek(fich, 0, SEEK_SET);
 	fwrite(ext_superblock, SIZE_BLOQUE, 1, fich);
+}
+
+void GrabarByteMaps(EXT_BYTE_MAPS *ext_bytemaps, FILE *fich) {
+	fseek(fich, SIZE_BLOQUE, SEEK_SET);
+	fwrite(ext_bytemaps, SIZE_BLOQUE, 1, fich);
+}
+
+void GrabarDatos(EXT_DATOS *memdatos, FILE *fich) {
+	fseek(fich, 4 * SIZE_BLOQUE, SEEK_SET);
+	fwrite(memdatos, SIZE_BLOQUE, MAX_BLOQUES_DATOS, fich);
 }
