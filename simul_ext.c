@@ -162,5 +162,5 @@ int BuscaFich(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, char *nombre)
         }
     }
 
-    return posicion;
+    return posicionFich;
 }
