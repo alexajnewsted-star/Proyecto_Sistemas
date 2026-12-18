@@ -145,3 +145,22 @@ void GrabarDatos(EXT_DATOS *memdatos, FILE *fich) {
 	fseek(fich, 4 * SIZE_BLOQUE, SEEK_SET);
 	fwrite(memdatos, SIZE_BLOQUE, MAX_BLOQUES_DATOS, fich);
 }
+
+
+// Busqueda de ficheros en el directorio
+int BuscaFich(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, char *nombre) {
+    
+	//Fichero no encontrado
+    int posicionFich = -1;
+	
+	//Bucle principal
+    for (int i = 1; i < MAX_FICHEROS && posicion == -1; i++) {
+
+       //Si se encuentra fichero posicionFich = i 
+	   if (directorio[i].dir_inodo != NULL_INODO && strcmp(directorio[i].dir_nfich, nombre) == 0) {
+            posicionFich = i;
+        }
+    }
+
+    return posicion;
+}
