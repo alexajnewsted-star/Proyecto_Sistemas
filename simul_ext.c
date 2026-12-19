@@ -53,6 +53,8 @@ int main() {
 			LeeSuperBloque(&ext_superblock);
 		} else if (strcmp(orden, "bytemaps") == 0) {
 			Printbytemaps(&ext_bytemaps);
+		} else if (strcmp(orden, "imprimir") == 0) {
+			Imprimir(directorio, &ext_blq_inodos, memdatos, argumento1);
 		} else if (strcmp(orden, "salir") == 0) {
 			GrabarDatos(memdatos, fent);
 			fclose(fent);
@@ -163,4 +165,27 @@ int BuscaFich(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, char *nombre)
     }
 
     return posicionFich;
+}
+
+int Imprimir(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, EXT_DATOS *memdatos, char *nombre) {
+	int pos;
+	int j;
+	int inodo;
+	unsigned short int bloque;
+	int error = 0;
+
+	pos = BuscaFich(directorio, inodos, nombre);
+	if (pos < 1) {
+		printf("ERROR: Fichero %s no encontrado\n", nombre);
+		error = 1;
+	} else {
+		inodo = directorio[pos].dir_inodo;
+		bloque = inodos->blq_inodos[inodo].i_nbloque[0];
+		if (bloque != NULL_BLOQUE) {
+			for (j = 0; j < SIZE_BLOQUE; j++) {
+				printf("%c", memdatos[bloque].dato[j]);
+			}
+		}
+	}
+	return error;
 }
