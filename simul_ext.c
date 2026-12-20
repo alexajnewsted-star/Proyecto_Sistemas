@@ -169,9 +169,11 @@ int BuscaFich(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, char *nombre)
 
 int Imprimir(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, EXT_DATOS *memdatos, char *nombre) {
 	int pos;
-	int j;
+	int i, j;
 	int inodo;
-	unsigned short int bloque;
+	int bloque;
+	int tam;
+	int impresos = 0;
 	int error = 0;
 
 	pos = BuscaFich(directorio, inodos, nombre);
@@ -180,12 +182,18 @@ int Imprimir(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, EXT_DATOS *mem
 		error = 1;
 	} else {
 		inodo = directorio[pos].dir_inodo;
-		bloque = inodos->blq_inodos[inodo].i_nbloque[0];
-		if (bloque != NULL_BLOQUE) {
-			for (j = 0; j < SIZE_BLOQUE; j++) {
-				printf("%c", memdatos[bloque].dato[j]);
+		tam = inodos->blq_inodos[inodo].size_fichero;
+
+		for (i = 0; i < MAX_NUMS_BLOQUE_INODO && impresos < tam; i++) {
+			bloque = inodos->blq_inodos[inodo].i_nbloque[i];
+			if (bloque != NULL_BLOQUE && bloque >= PRIM_BLOQUE_DATOS) {
+				for (j = 0; j < SIZE_BLOQUE && impresos < tam; j++) {
+					printf("%c", memdatos[bloque - PRIM_BLOQUE_DATOS].dato[j]);
+					impresos++;
+				}
 			}
 		}
+		printf("\n");
 	}
 	return error;
 }
