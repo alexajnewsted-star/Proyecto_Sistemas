@@ -55,6 +55,13 @@ int main() {
 			Printbytemaps(&ext_bytemaps);
 		} else if (strcmp(orden, "imprimir") == 0) {
 			Imprimir(directorio, &ext_blq_inodos, memdatos, argumento1);
+		} else if (strcmp(orden, "copy") == 0) {
+			if (Copiar(directorio, &ext_blq_inodos, &ext_bytemaps, &ext_superblock, memdatos, argumento1, argumento2, fent) == 0) {
+				Grabarinodosydirectorio(directorio, &ext_blq_inodos, fent);
+				GrabarByteMaps(&ext_bytemaps, fent);
+				GrabarSuperBloque(&ext_superblock, fent);
+				GrabarDatos(memdatos, fent);
+			}
 		} else if (strcmp(orden, "salir") == 0) {
 			GrabarDatos(memdatos, fent);
 			fclose(fent);
@@ -195,5 +202,112 @@ int Imprimir(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, EXT_DATOS *mem
 		}
 		printf("\n");
 	}
+	return error;
+}
+
+int Copiar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, EXT_BYTE_MAPS *ext_bytemaps, EXT_SIMPLE_SUPERBLOCK *ext_superblock, EXT_DATOS *memdatos, char *nombreorigen, char *nombredestino, FILE *fich) {
+	int pos_orig;
+	int pos_dest;
+	int inodo_orig;
+	int inodo_libre = 0;
+	int inodo_encontrado = 0;
+	int dir_libre = 0;
+	int num_bloques = 0;
+	int encontrados = 0;
+	int bloques_nuevos[MAX_NUMS_BLOQUE_INODO];
+	int indice_nuevo = 0;
+	int blq_orig;
+	int blq_dest;
+	int i, j;
+	int error = 0;
+
+	if (nombreorigen[0] == '\0' || nombredestino[0] == '\0') {
+		printf("ERROR: Faltan argumentos para copy\n");
+		error = 1;
+	} else if (strlen(nombredestino) >= sizeof(directorio[0].dir_nfich)) {
+		printf("ERROR: Nombre de fichero demasiado largo\n");
+		error = 1;
+	} else {
+		pos_orig = BuscaFich(directorio, inodos, nombreorigen);
+		if (pos_orig < 1) {
+			printf("ERROR: Fichero %s no encontrado\n", nombreorigen);
+			error = 1;
+		} else {
+			pos_dest = BuscaFich(directorio, inodos, nombredestino);
+			if (pos_dest >= 1) {
+				printf("ERROR: El fichero %s ya existe\n", nombredestino);
+				error = 1;
+			}
+		}
+	}
+
+	if (error == 0) {
+		for (i = 1; i < MAX_FICHEROS && dir_libre == 0; i++) {
+			if (directorio[i].dir_inodo == NULL_INODO) {
+				dir_libre = i;
+			}
+		}
+		if (dir_libre == 0) {
+			printf("ERROR: Directorio lleno\n");
+			error = 1;
+		}
+	}
+
+	if (error == 0) {
+		for (i = 0; i < MAX_INODOS && inodo_encontrado == 0; i++) {
+			if (ext_bytemaps->bmap_inodos[i] == 0) {
+				inodo_libre = i;
+				inodo_encontrado = 1;
+			}
+		}
+		if (inodo_encontrado == 0 || ext_superblock->s_free_inodes_count < 1) {
+			printf("ERROR: No hay inodos libres\n");
+			error = 1;
+		}
+	}
+
+	if (error == 0) {
+		inodo_orig = directorio[pos_orig].dir_inodo;
+		for (i = 0; i < MAX_NUMS_BLOQUE_INODO; i++) {
+			blq_orig = inodos->blq_inodos[inodo_orig].i_nbloque[i];
+			if (blq_orig != NULL_BLOQUE && blq_orig >= PRIM_BLOQUE_DATOS) {
+				num_bloques++;
+			}
+		}
+		for (j = PRIM_BLOQUE_DATOS; j < MAX_BLOQUES_PARTICION && encontrados < num_bloques; j++) {
+			if (ext_bytemaps->bmap_bloques[j] == 0) {
+				bloques_nuevos[encontrados] = j;
+				encontrados++;
+			}
+		}
+		if (encontrados < num_bloques || ext_superblock->s_free_blocks_count < num_bloques) {
+			printf("ERROR: No hay bloques libres suficientes\n");
+			error = 1;
+		}
+	}
+
+	if (error == 0) {
+		strcpy(directorio[dir_libre].dir_nfich, nombredestino);
+		directorio[dir_libre].dir_inodo = inodo_libre;
+		ext_bytemaps->bmap_inodos[inodo_libre] = 1;
+		ext_superblock->s_free_inodes_count--;
+		inodos->blq_inodos[inodo_libre].size_fichero = inodos->blq_inodos[inodo_orig].size_fichero;
+
+		for (i = 0; i < MAX_NUMS_BLOQUE_INODO; i++) {
+			inodos->blq_inodos[inodo_libre].i_nbloque[i] = NULL_BLOQUE;
+		}
+		for (i = 0; i < MAX_NUMS_BLOQUE_INODO; i++) {
+			blq_orig = inodos->blq_inodos[inodo_orig].i_nbloque[i];
+			if (blq_orig != NULL_BLOQUE && blq_orig >= PRIM_BLOQUE_DATOS) {
+				blq_dest = bloques_nuevos[indice_nuevo];
+				inodos->blq_inodos[inodo_libre].i_nbloque[i] = blq_dest;
+				ext_bytemaps->bmap_bloques[blq_dest] = 1;
+				ext_superblock->s_free_blocks_count--;
+				memcpy(memdatos[blq_dest - PRIM_BLOQUE_DATOS].dato, memdatos[blq_orig - PRIM_BLOQUE_DATOS].dato, SIZE_BLOQUE);
+				indice_nuevo++;
+			}
+		}
+	}
+
 	return error;
 }
