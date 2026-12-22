@@ -77,6 +77,7 @@ int ComprobarComando(char *strcomando, char *orden, char *argumento1, char *argu
 	argumento1[0] = '\0';
 	argumento2[0] = '\0';
 
+	// separa lo escrito en orden y hasta 2 argumentos
 	if (sscanf(strcomando, "%s %s %s", orden, argumento1, argumento2) > 0) {
 		if (strcmp(orden, "info") == 0 || strcmp(orden, "bytemaps") == 0 || strcmp(orden, "dir") == 0 || strcmp(orden, "rename") == 0) {
 			error = 0;
@@ -89,6 +90,7 @@ int ComprobarComando(char *strcomando, char *orden, char *argumento1, char *argu
 	return error;
 }
 
+// muestra la info del superbloque
 void LeeSuperBloque(EXT_SIMPLE_SUPERBLOCK *psup) {
 	printf("Bloque %u Bytes\n", psup->s_block_size);
 	printf("inodos particion = %u\n", psup->s_inodes_count);
@@ -123,7 +125,7 @@ void Printbytemaps(EXT_BYTE_MAPS *ext_bytemaps) {
 
 
 
-// Guarda inodos/directorio en la particion
+// Guarda inodos, directorio en la particion
 void Grabarinodosydirectorio(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, FILE *fich) {
 
     // Posiciona cursor en bloque inodos
@@ -140,16 +142,19 @@ void Grabarinodosydirectorio(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos
 	
 }
 
+// bloque 0
 void GrabarSuperBloque(EXT_SIMPLE_SUPERBLOCK *ext_superblock, FILE *fich) {
 	fseek(fich, 0, SEEK_SET);
 	fwrite(ext_superblock, SIZE_BLOQUE, 1, fich);
 }
 
+// los bytemaps van en el bloque 1
 void GrabarByteMaps(EXT_BYTE_MAPS *ext_bytemaps, FILE *fich) {
 	fseek(fich, SIZE_BLOQUE, SEEK_SET);
 	fwrite(ext_bytemaps, SIZE_BLOQUE, 1, fich);
 }
 
+// datos a partir del bloque 4
 void GrabarDatos(EXT_DATOS *memdatos, FILE *fich) {
 	fseek(fich, 4 * SIZE_BLOQUE, SEEK_SET);
 	fwrite(memdatos, SIZE_BLOQUE, MAX_BLOQUES_DATOS, fich);
@@ -165,7 +170,7 @@ int BuscaFich(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, char *nombre)
 	//Bucle principal
     for (int i = 1; i < MAX_FICHEROS && posicion == -1; i++) {
 
-       //Si se encuentra fichero posicionFich = i 
+       //Si se encuentra fichero posicionFich = i (es decir guardamos su indice en la variable posicionFich)
 	   if (directorio[i].dir_inodo != NULL_INODO && strcmp(directorio[i].dir_nfich, nombre) == 0) {
             posicionFich = i;
         }
@@ -191,9 +196,11 @@ int Imprimir(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, EXT_DATOS *mem
 		inodo = directorio[pos].dir_inodo;
 		tam = inodos->blq_inodos[inodo].size_fichero;
 
+		// recorre los bloques del inodo sin pasarse del tamaño
 		for (i = 0; i < MAX_NUMS_BLOQUE_INODO && impresos < tam; i++) {
 			bloque = inodos->blq_inodos[inodo].i_nbloque[i];
 			if (bloque != NULL_BLOQUE && bloque >= PRIM_BLOQUE_DATOS) {
+				
 				for (j = 0; j < SIZE_BLOQUE && impresos < tam; j++) {
 					printf("%c", memdatos[bloque - PRIM_BLOQUE_DATOS].dato[j]);
 					impresos++;
@@ -221,6 +228,7 @@ int Copiar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, EXT_BYTE_MAPS *e
 	int i, j;
 	int error = 0;
 
+	// miramos argumentos, largo del nombre y si existen origen y destino
 	if (nombreorigen[0] == '\0' || nombredestino[0] == '\0') {
 		printf("ERROR: Faltan argumentos para copy\n");
 		error = 1;
@@ -241,6 +249,7 @@ int Copiar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, EXT_BYTE_MAPS *e
 		}
 	}
 
+	// hueco libre en directorio desde la entrada 1
 	if (error == 0) {
 		for (i = 1; i < MAX_FICHEROS && dir_libre == 0; i++) {
 			if (directorio[i].dir_inodo == NULL_INODO) {
@@ -253,6 +262,7 @@ int Copiar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, EXT_BYTE_MAPS *e
 		}
 	}
 
+	// primer inodo libre
 	if (error == 0) {
 		for (i = 0; i < MAX_INODOS && inodo_encontrado == 0; i++) {
 			if (ext_bytemaps->bmap_inodos[i] == 0) {
@@ -266,6 +276,7 @@ int Copiar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, EXT_BYTE_MAPS *e
 		}
 	}
 
+	// cuenta bloques del origen y busca si estan libres
 	if (error == 0) {
 		inodo_orig = directorio[pos_orig].dir_inodo;
 		for (i = 0; i < MAX_NUMS_BLOQUE_INODO; i++) {
@@ -286,6 +297,7 @@ int Copiar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, EXT_BYTE_MAPS *e
 		}
 	}
 
+	// reservamos entrada, inodo y copiamos los bloques de datos
 	if (error == 0) {
 		strcpy(directorio[dir_libre].dir_nfich, nombredestino);
 		directorio[dir_libre].dir_inodo = inodo_libre;
