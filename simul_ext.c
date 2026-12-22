@@ -125,19 +125,19 @@ void Printbytemaps(EXT_BYTE_MAPS *ext_bytemaps) {
 
 
 
-// Guarda inodos, directorio en la particion
+//Guarda inodos, directorio en la particion
 void Grabarinodosydirectorio(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, FILE *fich) {
 
-    // Posiciona cursor en bloque inodos
+    //Posiciona cursor en bloque inodos
     fseek(fich, 2 * SIZE_BLOQUE, SEEK_SET);
 
-    // Escribe el bloque
+    //Escribe el bloque
     fwrite(inodos, SIZE_BLOQUE, 1, fich);
 
-    // Posiciona cursor en bloque directorio
+    //Posiciona cursor en bloque directorio
     fseek(fich, 3 * SIZE_BLOQUE, SEEK_SET);
 
-    // Escribe todas sus entradas
+    //Escribe todas sus entradas
     fwrite(directorio, sizeof(EXT_ENTRADA_DIR), MAX_FICHEROS, fich);
 	
 }
@@ -161,7 +161,7 @@ void GrabarDatos(EXT_DATOS *memdatos, FILE *fich) {
 }
 
 
-// Busqueda de ficheros en el directorio
+//Busqueda de ficheros en el directorio
 int BuscaFich(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, char *nombre) {
     
 	//Fichero no encontrado
@@ -322,4 +322,44 @@ int Copiar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, EXT_BYTE_MAPS *e
 	}
 
 	return error;
+}
+
+
+
+
+
+//Listado de ficheros del directorio
+void Directorio(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos) {
+
+    int inodo;
+
+    //Recorre directorio (0 = raiz, se omite)
+    for (int i = 1; i < MAX_FICHEROS; i++) {
+
+        //Comprueba que posicion = directorio 
+        if (directorio[i].dir_inodo != NULL_INODO) {
+
+            //Guarda numero inodo
+            inodo = directorio[i].dir_inodo;
+
+            //Imprime nombre, tamano y numero del inodo
+            printf("%s\ttamanio:%u\tinodo:%d\tbloques:",
+                   directorio[i].dir_nfich,
+                   inodos->blq_inodos[inodo].size_fichero,
+                   inodo);
+
+            //Recorre los 7 bloques del inodo
+            for (int j = 0; j < MAX_NUMS_BLOQUE_INODO; j++) {
+
+                //Comprueba link entre fichero e inodo
+                if (inodos->blq_inodos[inodo].i_nbloque[j] != NULL_BLOQUE) {
+
+                    //Imprime el numero del bloque ocupado
+                    printf(" %u", inodos->blq_inodos[inodo].i_nbloque[j]);
+                }
+            }
+
+            printf("\n");
+        }
+    }
 }
