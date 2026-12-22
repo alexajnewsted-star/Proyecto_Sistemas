@@ -363,3 +363,45 @@ void Directorio(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos) {
         }
     }
 }
+
+
+
+
+//Renombra ficheros
+int Renombrar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, char *nombreantiguo, char *nombrenuevo) {
+
+    int pos;
+    int error = 0;
+
+    //Busca fichero original y guarda posicion
+    pos = BuscaFich(directorio, inodos, nombreantiguo);
+
+    //Comprueba existencia fichero original
+    if (pos == -1) {
+
+        printf("ERROR: Fichero %s no encontrado\n", nombreantiguo);
+        error = -1;
+    }
+
+    //Comprueba longitud nombre (no vacio, no raiz)
+    if (error == 0 && (strlen(nombrenuevo) == 0 || strlen(nombrenuevo) >= LEN_NFICH || strcmp(nombrenuevo, ".") == 0)) {
+
+        printf("ERROR: Nombre de fichero no valido\n");
+        error = -1;
+    }
+
+    //Comprueba si existe fichero con nombre nuevo
+    if (error == 0 && BuscaFich(directorio, inodos, nombrenuevo) != -1) {
+
+        printf("ERROR: El fichero %s ya existe\n", nombrenuevo);
+        error = -1;
+    }
+
+    //Si no hay error sustituye nombre antiguo por nuevo
+    if (error == 0) {
+
+        strcpy(directorio[pos].dir_nfich, nombrenuevo);
+    }
+
+    return error;
+}
