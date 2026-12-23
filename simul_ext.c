@@ -168,7 +168,7 @@ int BuscaFich(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, char *nombre)
     int posicionFich = -1;
 	
 	//Bucle principal
-    for (int i = 1; i < MAX_FICHEROS && posicion == -1; i++) {
+    for (int i = 1; i < MAX_FICHEROS && posicionFich == -1; i++) {
 
        //Si se encuentra fichero posicionFich = i (es decir guardamos su indice en la variable posicionFich)
 	   if (directorio[i].dir_inodo != NULL_INODO && strcmp(directorio[i].dir_nfich, nombre) == 0) {
