@@ -405,3 +405,67 @@ int Renombrar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, char *nombrea
 
     return error;
 }
+
+
+
+//Borra ficheros y libera espacio
+int Borrar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, EXT_BYTE_MAPS *ext_bytemaps, EXT_SIMPLE_SUPERBLOCK *ext_superblock, char *nombre, FILE *fich) {
+
+    int pos = 0; 
+	int inodo = 0;
+	int num_bloque = 0;
+    int error = 0;
+
+    //Busca fichero y guarda posicion
+    pos = BuscaFich(directorio, inodos, nombre);
+
+    //Comprueba existencia fichero
+    if (pos == -1) {
+
+        printf("ERROR: Fichero %s no encontrado\n", nombre);
+        error = -1;
+    }
+
+    //Si no hay error procede al borrado
+    if (error == 0) {
+
+        //Guarda numero inodo
+        inodo = directorio[pos].dir_inodo;
+
+        //Recorre los 7 posibles bloques del inodo
+        for (int j = 0; j < MAX_NUMS_BLOQUE_INODO; j++) {
+
+            num_bloque = inodos->blq_inodos[inodo].i_nbloque[j];
+
+            //Comprueba si bloque esta asignado
+            if (num_bloque != NULL_BLOQUE) {
+
+                //Marca bloque como libre
+                ext_bytemaps->bmap_bloques[num_bloque] = 0;
+
+                //Incrementa contador bloques libres
+                ext_superblock->s_free_blocks_count++;
+
+                //Elimina link entre inodo y bloque
+                inodos->blq_inodos[inodo].i_nbloque[j] = NULL_BLOQUE;
+            }
+        }
+
+        //Reinicia tamano fichero
+        inodos->blq_inodos[inodo].size_fichero = 0;
+
+        //Marca inodo como libre
+        ext_bytemaps->bmap_inodos[inodo] = 0;
+
+        //Incrementa contador inodos libres
+        ext_superblock->s_free_inodes_count++;
+
+        //Vacia nombre fichero
+        directorio[pos].dir_nfich[0] = '\0';
+
+        //Libera entrada directorio
+        directorio[pos].dir_inodo = NULL_INODO;
+    }
+
+    return error;
+}
