@@ -19,56 +19,186 @@ void GrabarByteMaps(EXT_BYTE_MAPS *ext_bytemaps, FILE *fich);
 void GrabarSuperBloque(EXT_SIMPLE_SUPERBLOCK *ext_superblock, FILE *fich);
 void GrabarDatos(EXT_DATOS *memdatos, FILE *fich);
 
+//Main
 int main() {
-	char comando[LONGITUD_COMANDO];
-	char orden[LONGITUD_COMANDO];
-	char argumento1[LONGITUD_COMANDO];
-	char argumento2[LONGITUD_COMANDO];
 
-	EXT_SIMPLE_SUPERBLOCK ext_superblock;
-	EXT_BYTE_MAPS ext_bytemaps;
-	EXT_BLQ_INODOS ext_blq_inodos;
-	EXT_ENTRADA_DIR directorio[MAX_FICHEROS];
-	EXT_DATOS memdatos[MAX_BLOQUES_DATOS];
-	EXT_DATOS datosfich[MAX_BLOQUES_PARTICION];
-	int salir = 0;
-	FILE *fent;
+    char comando[LONGITUD_COMANDO];
+    char orden[LONGITUD_COMANDO];
+    char argumento1[LONGITUD_COMANDO];
+    char argumento2[LONGITUD_COMANDO];
 
-	fent = fopen("particion.bin", "r+b");
-	fread(datosfich, SIZE_BLOQUE, MAX_BLOQUES_PARTICION, fent);
+    EXT_SIMPLE_SUPERBLOCK ext_superblock;
+    EXT_BYTE_MAPS ext_bytemaps;
+    EXT_BLQ_INODOS ext_blq_inodos;
+    EXT_ENTRADA_DIR directorio[MAX_FICHEROS];
+    EXT_DATOS memdatos[MAX_BLOQUES_DATOS];
+    EXT_DATOS datosfich[MAX_BLOQUES_PARTICION];
 
-	memcpy(&ext_superblock, &datosfich[0], SIZE_BLOQUE);
-	memcpy(&ext_bytemaps, &datosfich[1], SIZE_BLOQUE);
-	memcpy(&ext_blq_inodos, &datosfich[2], SIZE_BLOQUE);
-	memcpy(directorio, &datosfich[3], sizeof(directorio));
-	memcpy(memdatos, &datosfich[4], MAX_BLOQUES_DATOS * SIZE_BLOQUE);
+    int salir = 0;
+    int error = 0;
+    int grabarmetadatos = 0;
+    int grabardatos = 0;
+    int c;
 
-	while (salir == 0) {
-		do {
-			printf(">> ");
-			fgets(comando, LONGITUD_COMANDO, stdin);
-		} while (ComprobarComando(comando, orden, argumento1, argumento2) != 0);
+    FILE *fent;
 
-		if (strcmp(orden, "info") == 0) {
-			LeeSuperBloque(&ext_superblock);
-		} else if (strcmp(orden, "bytemaps") == 0) {
-			Printbytemaps(&ext_bytemaps);
-		} else if (strcmp(orden, "imprimir") == 0) {
-			Imprimir(directorio, &ext_blq_inodos, memdatos, argumento1);
-		} else if (strcmp(orden, "copy") == 0) {
-			if (Copiar(directorio, &ext_blq_inodos, &ext_bytemaps, &ext_superblock, memdatos, argumento1, argumento2, fent) == 0) {
-				Grabarinodosydirectorio(directorio, &ext_blq_inodos, fent);
-				GrabarByteMaps(&ext_bytemaps, fent);
-				GrabarSuperBloque(&ext_superblock, fent);
-				GrabarDatos(memdatos, fent);
-			}
-		} else if (strcmp(orden, "salir") == 0) {
-			GrabarDatos(memdatos, fent);
-			fclose(fent);
-			salir = 1;
-		}
-	}
-	return 0;
+
+    //Abre particion en modo lectura/escritura
+    fent = fopen("particion.bin", "r+b");
+
+    if (fent == NULL) {
+
+        printf("ERROR: No se ha podido abrir particion.bin\n");
+        error = 1;
+    }
+
+
+    //Lee particion completa y comprueba lectura
+    if (error == 0 && fread(datosfich, SIZE_BLOQUE, MAX_BLOQUES_PARTICION, fent) != MAX_BLOQUES_PARTICION) {
+
+        printf("ERROR: No se ha podido leer particion.bin\n");
+        error = 1;
+    }
+
+
+    //Copia bloques en sus estructuras
+    if (error == 0) {
+
+        memcpy(&ext_superblock, &datosfich[0], SIZE_BLOQUE);
+        memcpy(&ext_bytemaps, &datosfich[1], SIZE_BLOQUE);
+        memcpy(&ext_blq_inodos, &datosfich[2], SIZE_BLOQUE);
+        memcpy(directorio, &datosfich[3], sizeof(directorio));
+        memcpy(memdatos, &datosfich[4], MAX_BLOQUES_DATOS * SIZE_BLOQUE);
+    }
+
+
+    //Bucle principal hasta salir o encontrar error de lectura/escritura
+    while (salir == 0 && error == 0) {
+
+        printf(">> ");
+        fflush(stdout);
+
+        //Lee comando, comprueba fin entrada
+        if (fgets(comando, LONGITUD_COMANDO, stdin) == NULL) {
+
+            if (ferror(stdin)) {
+                error = 1;
+            }
+
+            salir = 1;
+
+        //Comprueba longitud comando
+        } else if (strchr(comando, '\n') == NULL && !feof(stdin)) {
+
+            //Descarta caracteres sobrantes
+            c = getchar();
+
+            while (c != '\n' && c != EOF) {
+                c = getchar();
+            }
+
+            printf("ERROR: Comando demasiado largo\n");
+
+
+        //Comprueba comando antes de ejecutar
+        } else if (ComprobarComando(comando, orden, argumento1, argumento2) == 0) {
+
+            //Reinicia variables de grabado
+            grabarmetadatos = 0;
+            grabardatos = 0;
+
+
+            //Muestra info superbloque
+            if (strcmp(orden, "info") == 0) {
+
+                LeeSuperBloque(&ext_superblock);
+
+            //Muestra estado inodos/bloques
+            } else if (strcmp(orden, "bytemaps") == 0) {
+
+                Printbytemaps(&ext_bytemaps);
+
+            //Lista ficheros directorio
+            } else if (strcmp(orden, "dir") == 0) {
+
+                Directorio(directorio, &ext_blq_inodos);
+
+            //Imprime contenido fichero
+            } else if (strcmp(orden, "imprimir") == 0) {
+
+                Imprimir(directorio, &ext_blq_inodos, memdatos, argumento1);
+
+            //Renombra fichero
+            } else if (strcmp(orden, "rename") == 0) {
+
+                if (Renombrar(directorio, &ext_blq_inodos, argumento1, argumento2) == 0) {
+
+                    grabarmetadatos = 1;
+                }
+
+            //Borra fichero, libera espacio
+            } else if (strcmp(orden, "remove") == 0) {
+
+                if (Borrar(directorio, &ext_blq_inodos, &ext_bytemaps, &ext_superblock, argumento1, fent) == 0) {
+
+                    grabarmetadatos = 1;
+                }
+
+            //Copia fichero
+            } else if (strcmp(orden, "copy") == 0) {
+
+                if (Copiar(directorio, &ext_blq_inodos, &ext_bytemaps, &ext_superblock, memdatos, argumento1, argumento2, fent) == 0) {
+
+                    grabarmetadatos = 1;
+                    grabardatos = 1;
+                }
+
+            //Finaliza bucle
+            } else if (strcmp(orden, "salir") == 0) {
+
+                salir = 1;
+            }
+
+
+            //Guarda cambios en metadatos
+            if (grabarmetadatos == 1) {
+
+                Grabarinodosydirectorio(directorio, &ext_blq_inodos, fent);
+                GrabarByteMaps(&ext_bytemaps, fent);
+                GrabarSuperBloque(&ext_superblock, fent);
+            }
+
+            //Guarda datos si se ha realizado copia
+            if (grabardatos == 1) {
+
+                GrabarDatos(memdatos, fent);
+            }
+
+
+            //Fuerza escritura y comprueba errores
+            if (grabarmetadatos == 1 || grabardatos == 1) {
+
+                if (fflush(fent) != 0 || ferror(fent)) {
+
+                    printf("ERROR: No se ha podido guardar particion.bin\n");
+                    error = 1;
+                }
+            }
+        }
+    }
+
+
+    //Cierra fichero si se ha abierto
+    if (fent != NULL) {
+
+        if (fclose(fent) != 0) {
+
+            printf("ERROR: No se ha podido cerrar particion.bin\n");
+            error = 1;
+        }
+    }
+
+    return error;
 }
 
 int ComprobarComando(char *strcomando, char *orden, char *argumento1, char *argumento2) {
